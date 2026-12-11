@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RIDEOUT — DSCE Campus Carpooling (Demo)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">RIDEOUT</span>
+      <span class="tag">CAMPUS MOBILITY</span>
+    </div>
+    <nav class="nav">
+      <button id="nav-find" class="link-btn">Find a Ride</button>
+      <button id="nav-offer" class="link-btn">Offer a Ride</button>
+      <a href="#how">How It Works</a>
+    </nav>
+    <div class="status-right">
+      <span class="muted hide-sm">DSCE Bengaluru</span>
+      <span class="badge">DEMO MODE</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Your way home.<br />Someone else's way too.</h1>
+        <p class="lead">Share the road, split the journey. Find students heading in your direction.</p>
+        <div class="row">
+          <button id="hero-find" class="btn primary">Find a Ride</button>
+          <button id="hero-offer" class="btn">Offer a Seat</button>
+        </div>
+      </div>
+      <dl class="stats">
+        <div><dt>Students in demo</dt><dd id="stat-students">10</dd><small>simulated</small></div>
+        <div><dt>Active ride requests</dt><dd id="stat-requests">0</dd><small>unmatched passengers</small></div>
+        <div><dt>Available seats</dt><dd id="stat-seats">0</dd><small>free across drivers</small></div>
+        <div><dt>Successful matches</dt><dd id="stat-matches">0</dd><small>passengers placed</small></div>
+      </dl>
+    </section>
+
+    <section class="controls">
+      <button id="btn-run" class="btn primary">Run Matching Demo</button>
+      <button id="btn-rerun" class="btn" disabled>Run Matching Again</button>
+      <button id="btn-all" class="btn">View All Routes</button>
+      <button id="btn-return" class="btn">Return to DSCE</button>
+      <button id="btn-reset" class="btn">Reset Demo</button>
+      <span id="status-line" class="muted status-line">All students are simulated demo profiles.</span>
+    </section>
+
+    <section class="map-grid">
+      <div id="map" class="map"></div>
+      <div class="activity">
+        <div class="activity-head">
+          <h2>Student activity</h2>
+          <span class="muted" id="activity-count">10 students</span>
+        </div>
+        <div class="filters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="passenger">Looking for a ride</button>
+          <button class="chip" data-filter="driver">Offering a ride</button>
+          <button class="chip" data-filter="matched">Matched</button>
+        </div>
+        <ul id="student-list" class="student-list"></ul>
+      </div>
+    </section>
+
+    <section class="results" id="results"></section>
+    <p id="preview-note" class="muted hidden"></p>
+
+    <section id="how" class="how">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><span>01</span><h3>Set your destination.</h3><p>Pick where you are going in Bengaluru. Your starting point defaults to the DSCE campus.</p></li>
+        <li><span>02</span><h3>Find students on your route.</h3><p>Road routes are compared to find drivers whose journey overlaps yours with a small detour.</p></li>
+        <li><span>03</span><h3>Share the ride.</h3><p>Request a seat. The seat count updates for everyone in the demo.</p></li>
+      </ol>
+    </section>
+
+    <footer class="footer">
+      <p>Demo data only. All ten students, their pickups and destinations are fictional and simulated; no personal data is used. Destination coordinates are approximate.</p>
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Routing by <a href="https://project-osrm.org/">OSRM</a> (public demo server), with a clearly marked fallback.</p>
+    </footer>
+  </main>
+
+  <!-- Find a Ride side panel -->
+  <aside id="find-panel" class="side hidden" aria-label="Find a ride">
+    <header class="side-head"><h2>Find a ride</h2><button class="icon-btn" data-close aria-label="Close">×</button></header>
+    <div class="side-body">
+      <form id="find-form" class="form">
+        <label>Starting location<select id="find-start"></select></label>
+        <label>Destination<select id="find-dest"></select></label>
+        <div class="two">
+          <label>Preferred departure<input id="find-time" type="time" value="17:20" /></label>
+          <label>Passengers<input id="find-count" type="number" min="1" max="4" value="1" /></label>
+        </div>
+        <p id="find-error" class="error hidden"></p>
+        <button type="submit" class="btn primary">Find compatible drivers</button>
+      </form>
+      <p id="find-feedback" class="feedback hidden"></p>
+      <div id="find-results"></div>
+    </div>
+  </aside>
+
+  <!-- Offer a Seat side panel -->
+  <aside id="offer-panel" class="side hidden" aria-label="Offer a seat">
+    <header class="side-head"><h2>Offer a seat</h2><button class="icon-btn" data-close aria-label="Close">×</button></header>
+    <div class="side-body">
+      <form id="offer-form" class="form">
+        <label>Student name<input id="offer-name" maxlength="24" placeholder="e.g. Demo Student" /></label>
+        <label>Starting location<select id="offer-start"></select></label>
+        <label>Destination<select id="offer-dest"></select></label>
+        <div class="two">
+          <label>Departure<input id="offer-time" type="time" value="17:45" /></label>
+          <label>Available seats<input id="offer-seats" type="number" min="1" max="4" value="2" /></label>
+        </div>
+        <label>Vehicle type
+          <select id="offer-vehicle">
+            <option>Hatchback</option><option>Sedan</option><option>SUV</option><option>Two-wheeler</option>
+          </select>
+        </label>
+        <p id="offer-error" class="error hidden"></p>
+        <p id="offer-success" class="feedback hidden"></p>
+        <button type="submit" class="btn primary">Publish seat offer</button>
+        <p class="muted small">Simulated driver. The offer lives in this browser tab only.</p>
+      </form>
+    </div>
+  </aside>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/geo.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/routing.js"></script>
+  <script src="js/matching.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
